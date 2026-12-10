@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FileTU - Bản sửa lỗi (chạy độc lập)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#4f46e5;--pl:#e0e7ff;--bg:#f8fafc;--t:#1e293b;--m:#64748b;--b:#e2e8f0;--r:12px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,sans-serif}
+body{background:var(--bg);color:var(--t);min-height:100vh}
+[hidden]{display:none!important}
+#auth{min-height:100vh;display:grid;place-items:center;padding:1rem;background:radial-gradient(circle at top left,#eef2ff,#e0e7ff)}
+.box{background:#fff;border:1px solid var(--b);border-radius:var(--r);padding:2rem;width:100%;max-width:440px;box-shadow:0 20px 25px -5px #0001}
+label{display:block;font-size:.85rem;font-weight:500;margin:.9rem 0 .3rem}
+input,select,textarea{width:100%;padding:.7rem;border:1px solid var(--b);border-radius:10px;font-size:.95rem;background:#fff;color:var(--t)}
+:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.btn{background:var(--p);color:#fff;border:0;padding:.65rem 1.2rem;border-radius:10px;font-weight:500;cursor:pointer;width:100%;margin-top:1rem}
+.btn:hover{background:#4338ca}.btn.ghost{background:#fff;color:var(--p);border:1px solid var(--p)}.btn.sm{width:auto;margin:0;padding:.4rem .8rem}
+.logo{font-size:1.4rem;font-weight:700;color:var(--p);margin-bottom:1.2rem}
+aside{position:fixed;inset:0 auto 0 0;width:240px;background:#fff;border-right:1px solid var(--b);padding:1.5rem 1rem;display:flex;flex-direction:column;gap:.4rem}
+.nav{display:flex;align-items:center;gap:.6rem;padding:.75rem 1rem;border:0;background:none;border-radius:var(--r);color:var(--m);font-weight:500;cursor:pointer;width:100%;text-align:left;font-size:.95rem}
+.nav.on,.nav:hover{background:var(--pl);color:var(--p)}
+main{margin-left:240px;padding:2rem 2.5rem}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;gap:1rem}
+.pts{background:#fef3c7;color:#b45309;padding:.35rem .8rem;border-radius:20px;font-weight:600;white-space:nowrap}
+.hero{background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;padding:2rem;border-radius:var(--r);margin-bottom:1.5rem}
+h2,h3{margin-bottom:.8rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1.2rem}
+.card{position:relative;background:#fff;border:1px solid var(--b);border-radius:var(--r);padding:1.3rem;display:flex;flex-direction:column;gap:.6rem}
+.card h4{padding-right:6.5rem;line-height:1.35}
+.tag{position:absolute;top:12px;right:12px;font-size:.75rem;font-weight:600;padding:.2rem .55rem;border-radius:20px}
+.tag.private{background:#fee2e2;color:#b91c1c}.tag.public{background:#d1fae5;color:#065f46}
+.meta{display:flex;flex-wrap:wrap;gap:.4rem;font-size:.8rem;color:var(--m)}.meta span{background:var(--bg);padding:.15rem .5rem;border-radius:6px}
+.row{display:flex;justify-content:space-between;font-size:.85rem;color:var(--m)}
+.vt{color:#047857;font-weight:600}.star{color:#b45309;font-weight:600}
+.bar{display:flex;gap:.8rem;margin-bottom:1.2rem}.bar input{flex:1}.bar select{width:auto}
+.vw{display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;margin-top:1rem}
+#pages{background:#cbd5e1;border-radius:var(--r);padding:.8rem;display:flex;flex-direction:column;gap:.8rem;align-items:center;max-height:80vh;overflow:auto;user-select:none}
+#pages canvas{max-width:100%;background:#fff}
+.side{background:#fff;border:1px solid var(--b);border-radius:var(--r);padding:1.2rem}
+.rv{padding:.7rem 0;border-bottom:1px solid var(--b);font-size:.9rem}.rv b{color:var(--p)}
+#ledger{list-style:none;margin-bottom:1.5rem}#ledger li{padding:.4rem 0;border-bottom:1px solid var(--b);font-size:.9rem}
+.view{display:none}.view.on{display:block}
+#toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:var(--t);color:#fff;padding:.7rem 1.2rem;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:99;max-width:90vw}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:800px){aside{inset:auto 0 0 0;width:auto;flex-direction:row;padding:.4rem;border:0;border-top:1px solid var(--b);z-index:10}
+.logo{display:none}.nav{flex-direction:column;gap:.1rem;font-size:.72rem;padding:.4rem;text-align:center;align-items:center}
+main{margin:0;padding:1rem 1rem 5.5rem}.vw{grid-template-columns:1fr}.bar{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="auth"><form class="box" onsubmit="login(event)">
+  <div class="logo">🎓 FileTU</div>
+  <p style="color:var(--m)">Khách xem được tài liệu Public. Đăng nhập bằng email FTU để mở khoá tài liệu, đánh giá và đăng bài.</p>
+  <label for="a-name">Họ và tên</label><input id="a-name" required autocomplete="name">
+  <label for="a-msv">Mã số sinh viên</label><input id="a-msv" required inputmode="numeric" placeholder="10 chữ số">
+  <label for="a-email">Email @ftu.edu.vn</label><input id="a-email" type="email" required autocomplete="email">
+  <button class="btn">Đăng nhập</button>
+  <button type="button" class="btn ghost" onclick="hideAuth()">Tiếp tục xem với tư cách khách</button>
+  <p id="a-msg" role="alert" style="font-size:.85rem;margin-top:.8rem;line-height:1.45"></p>
+  <p style="font-size:.8rem;color:var(--m);margin-top:.8rem">Bản chạy độc lập: dữ liệu lưu ngay trong trình duyệt này và việc xác thực chỉ mang tính minh hoạ.</p>
+</form></div>
+
+<div id="app" hidden>
+<aside>
+  <div class="logo">🎓 FileTU</div>
+  <button class="nav" data-v="home">🏠 Trang chủ</button>
+  <button class="nav" data-v="search">📚 Tìm tài liệu</button>
+  <button class="nav" data-v="upload">⬆️ Đăng tài liệu</button>
+  <button class="nav" data-v="profile">👤 Cá nhân</button>
+</aside>
+<main>
+  <header class="top">
+    <div><small style="color:var(--m)">Hệ thống học tập nội bộ FTU</small><h3 style="margin:0">Xin chào, <span id="hello"></span></h3></div>
+    <div style="display:flex;gap:.8rem;align-items:center"><span class="pts" id="ptsb">🪙 <span id="pts">0</span> điểm</span>
+    <button class="btn ghost sm" id="out" onclick="logout()">Đăng xuất</button><button class="btn sm" id="inb" onclick="showAuth()" hidden>Đăng nhập / Đăng ký</button></div>
+  </header>
+  
+
+  <section id="v-home" class="view">
+    <div class="hero"><h2>Học thông minh hơn – Không học trong hoang mang!</h2><p>Kho học liệu của cộng đồng FTU, có giảng viên tham gia.</p></div>
+    <h3>Nổi bật</h3><div class="grid" id="g-home"></div>
+  </section>
+
+  <section id="v-search" class="view">
+    <div class="bar">
+      <input id="q" placeholder="Tên môn, từ khoá, giảng viên (gõ không dấu cũng được)" oninput="search()" aria-label="Tìm tài liệu">
+      <select id="ft" onchange="search()" aria-label="Loại tài liệu"><option value="">Mọi loại</option><option value="slide">Slide</option><option value="mock">Đề thi thử</option><option value="note">Note</option></select>
+      <select id="fs" onchange="search()" aria-label="Sắp xếp"><option value="new">Mới nhất</option><option value="rating">Đánh giá cao</option><option value="hot">Nhiều lượt mở</option></select>
+    </div>
+    <div class="grid" id="g-search"></div>
+  </section>
+
+  <section id="v-upload" class="view">
+    <h2>Đăng tài liệu</h2>
+    <form class="side" style="max-width:640px" onsubmit="upload(event)">
+      <label for="u-title">Tên tài liệu</label><input id="u-title" required minlength="3">
+      <label for="u-course">Môn học</label><input id="u-course" required placeholder="Ví dụ: Tư duy thiết kế (PPHE107)">
+      <label for="u-teacher">Giảng viên phụ trách</label><input id="u-teacher" required>
+      <label for="u-term">Kỳ học</label><input id="u-term" required placeholder="Ví dụ: 2026-2027, kỳ 1">
+      <label for="u-type">Loại tài liệu</label><select id="u-type"><option value="slide">Slide bài giảng</option><option value="mock">Đề thi thử</option><option value="note">Tóm tắt / Note</option></select>
+      <label for="u-tier">Chế độ truy cập</label><select id="u-tier"><option value="private">Private: khoá 50 điểm, bạn nhận 30 điểm mỗi lượt mở</option><option value="public">Public: miễn phí cho cả trường</option></select>
+      <label for="u-file">File PDF (tối đa 20 MB). Hãy xuất PPTX/DOCX sang PDF trước khi đăng.</label>
+      <input id="u-file" type="file" accept="application/pdf" required>
+      <button class="btn">Đăng tài liệu</button>
+    </form>
+  </section>
+
+  <section id="v-view" class="view">
+    <button class="btn ghost sm" onclick="go('search')">← Quay lại tìm kiếm</button>
+    <h2 id="vt" style="margin-top:1rem"></h2>
+    <div class="vw">
+      <div id="pages"></div>
+      <div class="side">
+        <h4 style="margin-bottom:.5rem">Đánh giá</h4>
+        <form id="rvform" onsubmit="review(event)">
+          <select id="r-s" aria-label="Số sao"><option value="5">★★★★★ 5 sao</option><option value="4">★★★★ 4 sao</option><option value="3">★★★ 3 sao</option><option value="2">★★ 2 sao</option><option value="1">★ 1 sao</option></select>
+          <textarea id="r-t" rows="3" placeholder="Nhận xét của bạn (+5 điểm, mỗi tài liệu một lần)" style="margin-top:.5rem"></textarea>
+          <button class="btn">Gửi đánh giá</button>
+        </form>
+        <div id="rvs"></div>
+        
+      </div>
+    </div>
+  </section>
+
+  <section id="v-profile" class="view">
+    <h2 id="pn"></h2><p id="pi" style="color:var(--m);margin-bottom:1.5rem"></p>
+    <h3>Lịch sử điểm</h3><ul id="ledger"></ul>
+    <h3>Tài liệu bạn đã đăng</h3><div class="grid" id="g-mine"></div>
+  </section>
+</main>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const $=s=>document.querySelector(s);
+const TYPES={slide:'Slide bài giảng',mock:'Đề thi thử',note:'Tóm tắt/Note'};
+const WHY={welcome:'Điểm chào mừng',unlock:'Mở khoá tài liệu',commission:'Hoa hồng đóng góp',upload:'Đăng tài liệu',review:'Đánh giá tài liệu'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+const SEED=[
+ {id:1,title:'Slide Bài giảng Tư Duy Thiết Kế - Toàn tập',course:'Tư duy thiết kế',teacher:'TS. Phạm Thị Mỹ Dung',type:'slide',tier:'private',cost:50,term:'2025-2026',uploader:'Trang Linh',uploaderId:'seed',hasFile:false,unlocks:0},
+ {id:2,title:'Đề thi thử Giữa kỳ Kinh tế Vĩ mô (Có đáp án)',course:'Kinh tế vĩ mô',teacher:'Thầy Phạm Xuân Trường',type:'mock',tier:'private',cost:50,term:'2024-2025',uploader:'Minh Hạnh',uploaderId:'seed',hasFile:false,unlocks:0},
+ {id:3,title:'Tóm tắt công thức toán Kinh tế lượng dễ nhớ',course:'Kinh tế lượng',teacher:'Cô Nguyễn Thúy Quỳnh',type:'note',tier:'public',cost:0,term:'2025',uploader:'Hoàng Nam',uploaderId:'seed',hasFile:false,unlocks:0},
+ {id:4,title:'Mock test cuối kì môn Kinh tế quốc tế',course:'Kinh tế quốc tế',teacher:'Thầy Nguyễn Văn A',type:'mock',tier:'private',cost:50,term:'2024',uploader:'Tú Uyên',uploaderId:'seed',hasFile:false,unlocks:0}];
+const SEEDCM={1:[{author:'Nam Tạ',authorId:'seed',stars:5,text:'Tài liệu bám sát slide trên lớp của cô Dung lắm luôn, highly recommend!'},{author:'Thảo Phương',authorId:'seed',stars:5,text:'Note siêu có tâm luôn ạ, cứu cánh mùa thi.'}],2:[{author:'Anh Tuấn',authorId:'seed',stars:4,text:'Đề chuẩn form đề thi năm ngoái luôn.'}]};
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('Trình duyệt không cho lưu dữ liệu')}};
+let docs=load('ft.docs',SEED),cm=load('ft.cm',SEEDCM),users=load('ft.users',{}),cur=null;
+let me=users[load('ft.me','')]||null;
+const persist=()=>{save('ft.docs',docs);save('ft.cm',cm);save('ft.users',users)};
+
+// File PDF lưu trong IndexedDB của trình duyệt (localStorage quá nhỏ)
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('filetu',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const fput=async(k,b)=>{const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(b,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})};
+const fget=async k=>{const d=await idb();return new Promise((ok,no)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})};
+
+function addPts(u,delta,why){u.points+=delta;(u.log=u.log||[]).unshift({delta,why,t:Date.now()});u.log.length=Math.min(u.log.length,20)}
+const rate=d=>{const l=cm[d.id]||[];return l.length?{avg:l.reduce((a,c)=>a+c.stars,0)/l.length,n:l.length}:{avg:0,n:0}};
+const isOwn=d=>!!me&&d.uploaderId===me.email;
+const canOpen=d=>d.cost===0||isOwn(d)||(!!me&&me.unlocked.includes(d.id));
+
+function say(m){$('#a-msg').textContent=m;$('#a-msg').style.color='#b91c1c'}
+function showAuth(){$('#app').hidden=true;$('#auth').hidden=false}
+function hideAuth(){$('#auth').hidden=true;$('#app').hidden=false}
+function login(e){
+  e.preventDefault();
+  const name=$('#a-name').value.trim(),msv=$('#a-msv').value.trim(),email=$('#a-email').value.trim().toLowerCase();
+  if(!email.endsWith('@ftu.edu.vn'))return say('Chỉ email @ftu.edu.vn mới đăng nhập được. Bạn vẫn xem được tài liệu Public với tư cách khách.');
+  if(!/^\d{10}$/.test(msv))return say('Mã số sinh viên gồm đúng 10 chữ số');
+  let u=users[email];
+  if(!u){u=users[email]={name,msv,email,points:0,unlocked:[],reviewed:[],log:[]};addPts(u,100,'welcome')}
+  else if(u.msv!==msv)return say('MSV không khớp với tài khoản đã tạo cho email này');
+  me=u;save('ft.me',email);persist();say('');e.target.reset();hideAuth();chrome();go('home');toast('Xin chào '+u.name);
+}
+function logout(){me=null;try{localStorage.removeItem('ft.me')}catch{}chrome();go('home');toast('Đã đăng xuất')}
+function chrome(){
+  $('#ptsb').hidden=!me;$('#out').hidden=!me;$('#inb').hidden=!!me;
+  document.querySelectorAll('.nav').forEach(b=>b.hidden=!me&&['upload','profile'].includes(b.dataset.v));
+  $('#hello').textContent=me?me.name:'bạn';$('#pts').textContent=me?me.points:0;
+}
+
+function go(v){
+  if(!$('#v-'+v)||(!me&&['upload','profile'].includes(v)))v='home';
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  if(v!=='view')history.replaceState(null,'','#'+v);
+  const f={home:renderHome,search,profile:loadProfile}[v];f&&f();scrollTo(0,0);
+}
+function card(d){
+  const r=rate(d),own=isOwn(d),open=canOpen(d);
+  return `<article class="card"><span class="tag ${d.tier}">${d.tier==='private'?'Khoá '+d.cost+' điểm':'Miễn phí'}</span>
+  <h4>${esc(d.title)}</h4>
+  <div class="meta"><span>${esc(d.course)}</span><span>${esc(d.teacher)}</span><span>${TYPES[d.type]}</span><span>${esc(d.term)}</span></div>
+  <div class="row"><span>${esc(d.uploader)}${d.uploaderId==='seed'?' (tài liệu mẫu)':''}</span><span>${d.unlocks} lượt mở</span></div>
+  <div class="star">${r.n?'★ '+r.avg.toFixed(1)+' ('+r.n+' đánh giá)':'Chưa có đánh giá'}</div>
+  <button class="btn" data-open="${d.id}">${own?'Xem tài liệu của bạn':open?'Xem ngay':!me?'🔒 Đăng nhập để mở khoá':'🔒 Mở khoá ('+d.cost+' điểm)'}</button></article>`;
+}
+const sec=(id,l)=>{$(id).innerHTML=l.length?l.map(card).join(''):'<p style="color:var(--m)">Chưa có tài liệu nào ở đây.</p>'};
+function renderHome(){sec('#g-home',[...docs].sort((a,b)=>b.unlocks-a.unlocks||rate(b).avg-rate(a).avg).slice(0,6))}
+function search(){
+  const q=norm($('#q').value),t=$('#ft').value,s=$('#fs').value;
+  const l=docs.filter(d=>(!t||d.type===t)&&norm([d.title,d.course,d.teacher,d.uploader].join(' ')).includes(q));
+  if(s==='rating')l.sort((a,b)=>rate(b).avg-rate(a).avg);
+  if(s==='hot')l.sort((a,b)=>b.unlocks-a.unlocks);
+  sec('#g-search',l);
+}
+
+async function upload(e){
+  e.preventDefault();
+  const f=$('#u-file').files[0],v=id=>$(id).value.trim();
+  if(!f||f.type!=='application/pdf')return toast('Chỉ nhận file PDF');
+  if(f.size>20*1048576)return toast('File tối đa 20 MB');
+  const id=Date.now();
+  try{await fput(id,f)}catch{return toast('Trình duyệt không cho lưu file (có thể đang ở chế độ riêng tư)')}
+  const tier=$('#u-tier').value;
+  docs.unshift({id,title:v('#u-title'),course:v('#u-course'),teacher:v('#u-teacher'),term:v('#u-term'),type:$('#u-type').value,tier,
+    cost:tier==='private'?50:0,uploader:me.name,uploaderId:me.email,hasFile:true,unlocks:0});
+  addPts(me,10,'upload');persist();chrome();e.target.reset();toast('Đã đăng tài liệu, +10 điểm');go('profile');
+}
+
+async function view(id){
+  const d=docs.find(x=>x.id===id);if(!d)return;
+  if(!canOpen(d)){
+    if(!me){toast('Hãy đăng nhập để mở khoá tài liệu');return showAuth()}
+    if(me.points<d.cost)return toast(`Không đủ điểm: cần ${d.cost}, bạn có ${me.points}. Hãy đánh giá hoặc đăng tài liệu để nhận thêm điểm.`);
+    if(!confirm(`Dùng ${d.cost} điểm để mở khoá "${d.title}"? Bạn đang có ${me.points} điểm.`))return;
+    addPts(me,-d.cost,'unlock');me.unlocked.push(id);d.unlocks++;
+    const up=users[d.uploaderId];if(up)addPts(up,Math.floor(d.cost*.6),'commission');
+    persist();chrome();toast('Đã mở khoá tài liệu');
+  }
+  cur=d;go('view');$('#vt').textContent=d.title;
+  $('#rvform').hidden=!me||isOwn(d)||me.reviewed.includes(id);loadReviews();
+  const box=$('#pages');box.textContent='Đang tải tài liệu…';
+  try{
+    const b=d.hasFile?await fget(d.id):null;
+    if(b){const u=URL.createObjectURL(b);try{await renderPdf(u)}finally{URL.revokeObjectURL(u)}}else sample(d);
+  }catch(x){box.textContent='Không hiển thị được tài liệu này (file có thể đã bị xoá khỏi trình duyệt).'}
+}
+async function renderPdf(url){
+  const pdf=await pdfjsLib.getDocument(url).promise,box=$('#pages');box.textContent='';
+  const w=Math.min(box.clientWidth-24,900),dpr=devicePixelRatio||1;
+  for(let n=1;n<=pdf.numPages;n++){
+    const pg=await pdf.getPage(n),vp=pg.getViewport({scale:w/pg.getViewport({scale:1}).width*dpr});
+    const c=document.createElement('canvas'),x=c.getContext('2d');
+    c.width=vp.width;c.height=vp.height;c.style.width=w+'px';
+    await pg.render({canvasContext:x,viewport:vp}).promise;
+    mark(x,c.width,c.height);box.appendChild(c);
+  }
+}
+function sample(d){
+  const box=$('#pages'),w=Math.min(box.clientWidth-24,900),c=document.createElement('canvas'),x=c.getContext('2d');
+  c.width=w;c.height=Math.round(w*1.35);c.style.width=w+'px';box.textContent='';
+  x.fillStyle='#1e293b';x.font=`600 ${w/24}px Inter,sans-serif`;x.fillText(d.title.slice(0,38),w/12,w/6);
+  x.fillStyle='#64748b';x.font=`${w/38}px Inter,sans-serif`;
+  x.fillText('Tài liệu mẫu để minh hoạ giao diện: chưa có file PDF thật.',w/12,w/4);
+  x.fillText('Hãy đăng một file PDF để xem bằng trình xem thật.',w/12,w/4+w/20);
+  mark(x,c.width,c.height);box.appendChild(c);
+}
+// Watermark vẽ thẳng vào ảnh trang: răn đe chia sẻ trái phép, không ngăn được chụp màn hình
+function mark(x,W,H){
+  const t=`${me?me.msv+' | '+me.email:'FileTU | khách'} | ${new Date().toLocaleString('vi-VN')}`;
+  x.save();x.globalAlpha=.14;x.fillStyle='#111';x.font=`600 ${W/34}px Inter,sans-serif`;x.rotate(-Math.PI/6);
+  for(let y=0;y<H+W;y+=W/5)for(let u=-W;u<W*1.5;u+=W*.95)x.fillText(t,u,y);
+  x.restore();
+}
+
+function loadReviews(){
+  const l=cm[cur.id]||[];
+  $('#rvs').innerHTML=l.map(r=>`<div class="rv"><b>${esc(r.author)}</b> ${'★'.repeat(r.stars)}<br>${esc(r.text)}</div>`).join('')
+    ||'<p style="color:var(--m);margin:.8rem 0">Chưa có đánh giá nào.</p>';
+}
+function review(e){
+  e.preventDefault();
+  const text=$('#r-t').value.trim();if(!text)return toast('Hãy viết nhận xét ngắn');
+  (cm[cur.id]=cm[cur.id]||[]).unshift({author:me.name,authorId:me.email,stars:+$('#r-s').value,text:text.slice(0,1000)});
+  me.reviewed.push(cur.id);addPts(me,5,'review');persist();chrome();e.target.reset();$('#rvform').hidden=true;loadReviews();toast('Cảm ơn bạn, +5 điểm');
+}
+function loadProfile(){
+  $('#pn').textContent=me.name;$('#pi').textContent=`${me.email}, MSV ${me.msv}`;
+  sec('#g-mine',docs.filter(isOwn));
+  $('#ledger').innerHTML=(me.log||[]).map(t=>`<li><b style="color:${t.delta>0?'#047857':'#b91c1c'}">${t.delta>0?'+':''}${t.delta}</b> ${WHY[t.why]||''} <small style="color:var(--m)">${new Date(t.t).toLocaleDateString('vi-VN')}</small></li>`).join('');
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)view(+b.dataset.open)});
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('#pages').oncontextmenu=e=>e.preventDefault();
+chrome();go(location.hash.slice(1)==='search'?'search':'home');
+</script>
+</body>
+</html>
